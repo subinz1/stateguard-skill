@@ -5,6 +5,7 @@ on:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   test:
@@ -28,3 +29,4 @@ jobs:
     - name: Run Self-Audit on Fixtures
       run: |
         python scripts/stateguard.py fixtures/resilient_guarded.tsx
+
