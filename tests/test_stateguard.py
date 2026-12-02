@@ -1,0 +1,61 @@
+import unittest
+import os
+import sys
+
+# Add scripts directory to path
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'scripts'))
+from stateguard import scan_file, has_empty_check, strip_comments
+
+class TestStateGuard(unittest.TestCase):
+    def setUp(self):
+        self.fixtures_dir = os.path.join(os.path.dirname(__file__), '..', 'fixtures')
+        self.sloppy_file = os.path.join(self.fixtures_dir, 'happy_path_sloppy.tsx')
+        self.resilient_file = os.path.join(self.fixtures_dir, 'resilient_guarded.tsx')
+
+    def test_scans_sloppy_happy_path_component(self):
+        violations = scan_file(self.sloppy_file)
+        self.assertTrue(len(violations) >= 4, f"Expected at least 4 violations, got {len(violations)}")
+
+        rules = {v['rule'] for v in violations}
+        self.assertIn('inaccessible_click_handler', rules)
+        self.assertIn('missing_empty_state', rules)
+        self.assertIn('unprotected_submit_button', rules)
+        self.assertIn('extreme_z_index', rules)
+
+    def test_scans_resilient_hardened_component(self):
+        violations = scan_file(self.resilient_file)
+        self.assertEqual(len(violations), 0, f"Expected 0 violations for resilient component, got {len(violations)}")
+
+    def test_has_empty_check_variants(self):
+        self.assertTrue(has_empty_check('if (items.length === 0) return <Empty />', 'items'))
+        self.assertTrue(has_empty_check('items.length > 0 ? items.map(...) : <Zero />', 'items'))
+        self.assertTrue(has_empty_check('if (!users || !users.length)', 'users'))
+        self.assertTrue(has_empty_check('if (products.isEmpty)', 'products'))
+        self.assertFalse(has_empty_check('return items.map(i => i.name)', 'items'))
+
+    def test_strip_comments(self):
+        code = """
+        // this is a line comment with items.length === 0
+        /* block comment with items.length === 0 */
+        const x = items.map(i => i);
+        """
+        stripped = strip_comments(code)
+        self.assertNotIn('line comment', stripped)
+        self.assertNotIn('block comment', stripped)
+        self.assertIn('const x = items.map', stripped)
+
+    def test_detects_image_without_alt(self):
+        import tempfile
+        with tempfile.NamedTemporaryFile('w', suffix='.tsx', delete=False) as f:
+            f.write('<img src="/banner.png" className="w-full" />\n')
+            temp_path = f.name
+        try:
+            violations = scan_file(temp_path)
+            self.assertEqual(len(violations), 1)
+            self.assertEqual(violations[0]['rule'], 'missing_image_alt')
+        finally:
+            if os.path.exists(temp_path):
+                os.remove(temp_path)
+
+if __name__ == '__main__':
+    unittest.main()
