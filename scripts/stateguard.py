@@ -215,6 +215,10 @@ def main():
         success = install_git_hook(target)
         sys.exit(0 if success else 1)
 
+    if not os.path.exists(target):
+        print(f"Error: path does not exist: {target}", file=sys.stderr)
+        sys.exit(2)
+
     all_violations = []
 
     if os.path.isfile(target):
@@ -240,8 +244,8 @@ def main():
 
     # Human-friendly Terminal Output
     if not all_violations:
-        header = color("🛡️ StateGuard: All UI components conform to the 6 Laws of Resilient UI States!", Style.BOLD, Style.GREEN, enabled=use_color)
-        print(f"\n{header}\n  ✅ Zero missing empty, loading, or accessibility states detected.\n")
+        header = color("🛡️ StateGuard: No configured UI-state patterns detected.", Style.BOLD, Style.GREEN, enabled=use_color)
+        print(f"\n{header}\n  Review loading, error, and accessibility behavior separately.\n")
         sys.exit(0)
 
     critical_count = sum(1 for v in all_violations if v['severity'] == 'critical')

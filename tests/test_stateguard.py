@@ -97,5 +97,13 @@ class TestStateGuard(unittest.TestCase):
             rules = {item['rule'] for item in scan_file(str(source))}
             self.assertIn('missing_empty_state', rules)
 
+    def test_missing_target_does_not_pass(self):
+        import subprocess
+        script = os.path.abspath(__import__('stateguard').__file__)
+        result = subprocess.run([sys.executable, script, '/missing-target-xyz'],
+                                capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('path does not exist', result.stderr)
+
 if __name__ == '__main__':
     unittest.main()
