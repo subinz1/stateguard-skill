@@ -9,6 +9,7 @@ import re
 import sys
 import json
 import argparse
+import shlex
 
 IGNORED_DIRS = {
     'node_modules', '.git', 'dist', 'build', '.dart_tool',
@@ -172,17 +173,21 @@ def install_git_hook(repo_dir: str = '.'):
         return False
 
     hook_path = os.path.join(hook_dir, 'pre-commit')
-    hook_script = """#!/bin/sh
+    hook_script = f"""#!/bin/sh
 # StateGuard Pre-commit Hook: Enforce resilient UI states & accessibility
 echo "🛡️ StateGuard: Auditing UI state completeness & accessibility..."
-stateguard .
+python3 {shlex.quote(os.path.abspath(__file__))} .
 if [ $? -ne 0 ]; then
   echo "\\n❌ StateGuard: Missing UI states or accessibility violations detected."
   exit 1
 fi
 """
-    with open(hook_path, 'w', encoding='utf-8') as f:
-        f.write(hook_script)
+    try:
+        with open(hook_path, 'x', encoding='utf-8') as f:
+            f.write(hook_script)
+    except FileExistsError:
+        print(f"Error: '{hook_path}' already exists; leaving it unchanged.")
+        return False
     os.chmod(hook_path, 0o755)
     print(f"✅ StateGuard: Successfully installed git pre-commit hook to '{hook_path}'")
     return True
