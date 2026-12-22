@@ -5,7 +5,11 @@
 [![Dependencies: Zero](https://img.shields.io/badge/Dependencies-Zero-emerald.svg)](#zero-dependencies)
 [![Compatible: Claude Code | Cursor | Codex | Cline](https://img.shields.io/badge/Agents-Claude%20Code%20%7C%20Cursor%20%7C%20Codex%20%7C%20Cline-black.svg)](#-agent-setup)
 
-**StateGuard** is an open-standard Agent Skill (`SKILL.md`) and zero-dependency static linter that prevents AI coding agents from authoring fragile "Happy-Path Only" interfaces. It enforces loading skeletons, empty state fallbacks, error boundaries, disabled submit protection, and WCAG keyboard accessibility.
+**StateGuard** is an Agent Skill (`SKILL.md`) and heuristic static scanner for common UI-state and accessibility issues.
+
+The scanner checks selected empty-state, submit-button, click-handler, image-alt,
+and z-index patterns. It does not verify loading or error handling or prove WCAG
+compliance; review those behaviors and test keyboard interaction separately.
 
 ---
 
@@ -65,7 +69,7 @@ $ stateguard --install-hook
 2. **Loading State Indicator**: Async data sources must provide a loading skeleton, spinner, or placeholder.
 3. **Error Boundary & Retry**: Network and async hooks must handle failure with user-facing retry actions.
 4. **Protected Submissions**: Form triggers must be disabled during loading/submitting to prevent race conditions.
-5. **Semantic Accessibility**: Click handlers belong on `<button>` elements, or elements explicitly marked with `role="button"` and `tabIndex={0}`.
+5. **Semantic Accessibility**: Prefer a `<button>`; custom interactive elements also need a suitable role, keyboard focus, and keyboard handling.
 6. **Managed Stacking**: Avoid arbitrary `z-[999999]` overrides; use standard design token tiers.
 
 ---
@@ -74,7 +78,7 @@ $ stateguard --install-hook
 
 StateGuard follows the open agent standard supported by 70+ coding agent tools:
 
-* **Claude Code**: Put `SKILL.md` in `.claude/skills/stateguard.md`
+* **Claude Code**: Put `SKILL.md` in `.claude/skills/stateguard/SKILL.md`
 * **Cursor**: Add `SKILL.md` to `.cursor/rules/stateguard.mdc`
 * **Cline**: Place in `~/.cline/skills/stateguard/SKILL.md`
 * **MCP Stdio**: Add to `.mcp.json` to expose `stateguard_audit` tool natively.

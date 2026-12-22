@@ -1,16 +1,11 @@
 ---
 name: stateguard
-description: Enforce loading, empty, error, disabled, and accessible UI states in AI-generated frontend code.
-version: 1.0.0
-author: Subin George
-tags:
-  - frontend
-  - ui-ux
-  - accessibility
-  - a11y
-  - state-management
-  - anti-slop
-  - quality
+description: Review frontend changes for relevant UI states and common accessibility issues.
+license: MIT
+metadata:
+  author: Subin George
+  version: "1.0.0"
+  tags: frontend, ui-ux, accessibility, a11y, state-management, quality
 ---
 
 # StateGuard: The AI UI State & Accessibility Guard
@@ -24,7 +19,8 @@ AI coding models (Claude, Codex, GPT) routinely write "Happy-Path Only" code. Th
 5. **Inaccessible Elements**: Interactive click handlers are placed on non-semantic `<div>` or `<span>` elements without keyboard navigation (`role="button"`, `tabIndex={0}`).
 6. **Uncontrolled Stacking**: Arbitrary `z-[999999]` overrides break design hierarchy.
 
-StateGuard enforces an unbending discipline: **Every AI-generated UI component must handle the full lifecycle of states.**
+Check the states relevant to the component and its data flow. The static
+scanner uses heuristics; it cannot prove accessibility or WCAG compliance.
 
 ---
 
@@ -37,11 +33,13 @@ Activate this skill whenever:
 
 ---
 
-## 🛡️ The 6 Laws of Resilient UI States
+## 🛡️ UI State and Accessibility Checks
+
+Apply the following examples only where the component needs those states.
 
 ### Law 1: The Empty State Fallback
 - ❌ **Violation**: Direct array mapping `{items.map(i => <Card item={i} />)}` without an empty check.
-- ✅ **Mandatory Remedy**:
+- ✅ **Example**:
   ```tsx
   if (!items || items.length === 0) {
     return <EmptyState title="No items found" action={<CreateButton />} />;
@@ -50,7 +48,7 @@ Activate this skill whenever:
 
 ### Law 2: The Loading Skeleton / Indicator
 - ❌ **Violation**: Rendering directly from async sources without handling pending state.
-- ✅ **Mandatory Remedy**:
+- ✅ **Example**:
   ```tsx
   if (isLoading) {
     return <ComponentSkeleton count={3} />;
@@ -59,7 +57,7 @@ Activate this skill whenever:
 
 ### Law 3: The Error Boundary & Retry
 - ❌ **Violation**: Assuming API requests always succeed.
-- ✅ **Mandatory Remedy**:
+- ✅ **Example**:
   ```tsx
   if (error) {
     return (
@@ -73,7 +71,7 @@ Activate this skill whenever:
 
 ### Law 4: Protected Form Submissions
 - ❌ **Violation**: `<button type="submit">Save</button>` without pending state protection.
-- ✅ **Mandatory Remedy**:
+- ✅ **Example**:
   ```tsx
   <button type="submit" disabled={isSubmitting || isLoading}>
     {isSubmitting ? 'Saving...' : 'Save'}
@@ -82,13 +80,13 @@ Activate this skill whenever:
 
 ### Law 5: Semantic Accessibility (WCAG 2.1)
 - ❌ **Violation**: `<div onClick={handleClick}>Click Me</div>`
-- ✅ **Mandatory Remedy**:
+- ✅ **Example**:
   Use semantic interactive tags `<button type="button" onClick={handleClick}>Click Me</button>`.
   If a custom container is strictly required, you must provide: `role="button"`, `tabIndex={0}`, and an `onKeyDown` handler.
 
 ### Law 6: Managed Z-Index Stacking Context
 - ❌ **Violation**: `z-[9999]`, `z-[999999]`.
-- ✅ **Mandatory Remedy**: Use design token stacking tiers (e.g. `z-base`, `z-dropdown`, `z-modal`, `z-toast`).
+- ✅ **Example**: Use the project's established stacking tiers.
 
 ---
 
@@ -104,6 +102,8 @@ $ stateguard src/components/
 # Fail CI builds on any state violation
 $ stateguard --strict
 
-# Install automated git pre-commit hook
-$ stateguard --install-hook
 ```
+
+The scanner does not detect every missing loading or error state. Check those
+paths manually and verify keyboard behavior with the relevant tests. Install a
+Git hook only when requested; the installer leaves an existing hook untouched.
