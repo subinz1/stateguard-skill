@@ -22,7 +22,7 @@ SUPPORTED_EXTENSIONS = (
 
 # Rule 1: Inaccessible click handler on non-semantic container
 INACCESSIBLE_CLICK_REGEX = re.compile(
-    r'<(?:div|span|p|li|section|header|footer)\b(?![^>]*\brole=)(?![^>]*\btabIndex=)[^>]*\bon(?:Click|Tap)\s*=',
+    r'<(?:div|span|p|li|section|header|footer)\b[^>]*\bon(?:Click|Tap)\s*=',
     re.IGNORECASE
 )
 
@@ -50,7 +50,6 @@ def has_empty_check(code_without_comments: str, collection_name: str) -> bool:
         rf'!{collection_name}\s*\|\|\s*!{collection_name}\.length',
         rf'{collection_name}\.isEmpty',
         rf'{collection_name}\.isNotEmpty',
-        rf'{collection_name}\s*\?\s*\(',
         rf'if\s*\(\s*!?{collection_name}(?:\.length)?\s*===?\s*0\s*\)',
         rf'{collection_name}\.length\s*===?\s*0\s*\?',
     ]
@@ -83,14 +82,19 @@ def scan_file(file_path: str):
             continue
 
         # 1. Inaccessible Click Handler
-        if INACCESSIBLE_CLICK_REGEX.search(line):
+        click_match = INACCESSIBLE_CLICK_REGEX.search(line)
+        click_tag = line[click_match.start():] if click_match else ''
+        has_keyboard_access = all(re.search(pattern, click_tag, re.IGNORECASE) for pattern in (
+            r'\brole\s*=', r'\btabIndex\s*=', r'\bonKey(?:Down|Up|Press)\s*='
+        ))
+        if click_match and not has_keyboard_access:
             violations.append({
                 'file': file_path,
                 'line': idx,
                 'rule': 'inaccessible_click_handler',
                 'severity': 'critical',
                 'offender': clean_line,
-                'issue': 'Interactive click handler on non-semantic element without keyboard accessibility (role/tabIndex).',
+                'issue': 'Interactive non-semantic element may lack a role, tabIndex, or keyboard handler.',
                 'remedy': 'Use semantic `<button onClick=...>` or add `role="button" tabIndex={0}` with onKeyDown handler.',
             })
 
@@ -99,7 +103,7 @@ def scan_file(file_path: str):
         if map_match:
             coll_name = map_match.group(1)
             # Ignore standard Object/Array constructors or small known utility maps
-            if coll_name not in {'Object', 'Array', 'Promise', 'items', 'entries'} and not has_empty_check(code_clean, coll_name):
+            if coll_name not in {'Object', 'Array', 'Promise'} and not has_empty_check(code_clean, coll_name):
                 violations.append({
                     'file': file_path,
                     'line': idx,

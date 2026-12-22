@@ -71,5 +71,31 @@ class TestStateGuard(unittest.TestCase):
             self.assertFalse(install_git_hook(directory))
             self.assertEqual(hook.read_text(), original)
 
+    def test_interactive_container_needs_keyboard_attributes(self):
+        import tempfile
+        from pathlib import Path
+        cases = [
+            ('<div role="button" onClick={handleClick}>Go</div>', True),
+            ('<div tabIndex={0} onClick={handleClick}>Go</div>', True),
+            ('<div role="button" tabIndex={0} onClick={handleClick}>Go</div>', True),
+            ('<div role="button" tabIndex={0} onKeyDown={handleKey} onClick={handleClick}>Go</div>', False),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / 'component.tsx'
+            for content, expected in cases:
+                with self.subTest(content=content):
+                    source.write_text(content)
+                    rules = {item['rule'] for item in scan_file(str(source))}
+                    self.assertEqual('inaccessible_click_handler' in rules, expected)
+
+    def test_common_items_name_is_not_skipped(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / 'component.tsx'
+            source.write_text('const view = items.map(item => item.name);\n')
+            rules = {item['rule'] for item in scan_file(str(source))}
+            self.assertIn('missing_empty_state', rules)
+
 if __name__ == '__main__':
     unittest.main()
