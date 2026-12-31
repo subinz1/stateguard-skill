@@ -78,6 +78,15 @@ class TestStateGuard(unittest.TestCase):
             findings = [v for v in scan_file(str(source)) if v['rule'] == 'unprotected_submit_button']
             self.assertEqual([v['line'] for v in findings], [1, 3])
 
+    def test_reports_complete_extreme_z_index_classes(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / 'component.tsx'
+            source.write_text('<div className="z-[9999] z-1000 z-50 z-1000suffix" />\n')
+            findings = [v['offender'] for v in scan_file(str(source)) if v['rule'] == 'extreme_z_index']
+            self.assertEqual(findings, ['z-[9999]', 'z-1000'])
+
     def test_hook_installation_preserves_existing_hook(self):
         import tempfile
         from pathlib import Path

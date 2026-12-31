@@ -36,7 +36,7 @@ SUBMIT_BUTTON_REGEX = re.compile(
 )
 
 # Rule 4: Arbitrary / Extreme z-index
-EXTREME_Z_REGEX = re.compile(r'\bz-(?:\[)?(9{3,}|[0-9]{4,})(?:\])?\b')
+EXTREME_Z_REGEX = re.compile(r'\bz-(?:\[(9{3,}|[0-9]{4,})\]|(9{3,}|[0-9]{4,}))(?![A-Za-z0-9_-])')
 
 # Rule 5: Image without alt attribute
 IMG_WITHOUT_ALT_REGEX = re.compile(r'<img\b(?![^>]*(?<![-\w:])alt\s*=)[^>]*>', re.IGNORECASE)
@@ -127,8 +127,7 @@ def scan_file(file_path: str):
             })
 
         # 4. Extreme Z-Index
-        z_match = EXTREME_Z_REGEX.search(line)
-        if z_match:
+        for z_match in EXTREME_Z_REGEX.finditer(line):
             violations.append({
                 'file': file_path,
                 'line': idx,
