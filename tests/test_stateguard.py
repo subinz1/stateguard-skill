@@ -45,6 +45,12 @@ class TestStateGuard(unittest.TestCase):
         self.assertNotIn('block comment', stripped)
         self.assertIn('const x = items.map', stripped)
 
+    def test_empty_checks_inside_strings_do_not_hide_missing_states(self):
+        code = 'const url = "https://example.test"; if (items.length === 0) return null;'
+        self.assertTrue(has_empty_check(strip_comments(code), 'items'))
+        code = 'const hint = "items.length === 0"; return items.map(render);'
+        self.assertFalse(has_empty_check(strip_comments(code), 'items'))
+
     def test_detects_image_without_alt(self):
         import tempfile
         with tempfile.NamedTemporaryFile('w', suffix='.tsx', delete=False) as f:

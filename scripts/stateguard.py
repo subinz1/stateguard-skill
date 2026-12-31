@@ -60,10 +60,47 @@ def has_empty_check(code_without_comments: str, collection_name: str) -> bool:
     return False
 
 def strip_comments(text: str) -> str:
-    # Strip block comments /* ... */ and line comments // ...
-    no_block = re.sub(r'/\*[\s\S]*?\*/', '', text)
-    no_line = re.sub(r'//.*$', '', no_block, flags=re.MULTILINE)
-    return no_line
+    result = []
+    state = 'code'
+    quote = ''
+    i = 0
+    while i < len(text):
+        char = text[i]
+        pair = text[i:i + 2]
+        if state == 'code':
+            if pair in ('//', '/*'):
+                state = 'line' if pair == '//' else 'block'
+                result.extend('  ')
+                i += 2
+                continue
+            if char in ('"', "'", '`'):
+                state, quote = 'string', char
+                result.append(' ')
+            else:
+                result.append(char)
+        elif state == 'string':
+            if char == '\\' and i + 1 < len(text):
+                result.extend('  ')
+                i += 2
+                continue
+            if char == quote:
+                state = 'code'
+            result.append('\n' if char == '\n' else ' ')
+        elif state == 'line':
+            if char == '\n':
+                state = 'code'
+                result.append('\n')
+            else:
+                result.append(' ')
+        elif pair == '*/':
+            state = 'code'
+            result.extend('  ')
+            i += 2
+            continue
+        else:
+            result.append('\n' if char == '\n' else ' ')
+        i += 1
+    return ''.join(result)
 
 
 def scan_file(file_path: str):
