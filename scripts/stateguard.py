@@ -68,11 +68,11 @@ def strip_comments(text: str) -> str:
 def scan_file(file_path: str):
     violations = []
     try:
-        with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
+        with open(file_path, 'r', encoding='utf-8') as f:
             content = f.read()
             lines = content.splitlines()
-    except Exception:
-        return []
+    except (OSError, UnicodeError) as exc:
+        raise ValueError(f'Cannot scan {file_path}: {exc}') from exc
 
     code_clean = strip_comments(content)
 
@@ -220,15 +220,19 @@ def main():
 
     all_violations = []
 
-    if os.path.isfile(target):
-        all_violations.extend(scan_file(target))
-    else:
-        for root, dirs, files in os.walk(target):
-            dirs[:] = [d for d in dirs if d not in IGNORED_DIRS]
-            for f in files:
-                if f.endswith(SUPPORTED_EXTENSIONS):
-                    file_path = os.path.join(root, f)
-                    all_violations.extend(scan_file(file_path))
+    try:
+        if os.path.isfile(target):
+            all_violations.extend(scan_file(target))
+        else:
+            for root, dirs, files in os.walk(target):
+                dirs[:] = [d for d in dirs if d not in IGNORED_DIRS]
+                for f in files:
+                    if f.endswith(SUPPORTED_EXTENSIONS):
+                        file_path = os.path.join(root, f)
+                        all_violations.extend(scan_file(file_path))
+    except ValueError as exc:
+        print(f'Error: {exc}', file=sys.stderr)
+        sys.exit(2)
 
     if args.json:
         print(json.dumps({
