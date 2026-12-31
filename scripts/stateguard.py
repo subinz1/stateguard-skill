@@ -39,7 +39,7 @@ SUBMIT_BUTTON_REGEX = re.compile(
 EXTREME_Z_REGEX = re.compile(r'\bz-(?:\[)?(9{3,}|[0-9]{4,})(?:\])?\b')
 
 # Rule 5: Image without alt attribute
-IMG_WITHOUT_ALT_REGEX = re.compile(r'<img\b(?![^>]*\balt\b)[^>]*>', re.IGNORECASE)
+IMG_WITHOUT_ALT_REGEX = re.compile(r'<img\b(?![^>]*(?<![-\w:])alt\s*=)[^>]*>', re.IGNORECASE)
 
 # Checks if code has an actual empty state check for a mapped collection
 def has_empty_check(code_without_comments: str, collection_name: str) -> bool:

@@ -57,6 +57,16 @@ class TestStateGuard(unittest.TestCase):
             if os.path.exists(temp_path):
                 os.remove(temp_path)
 
+    def test_data_alt_does_not_replace_an_image_alt_attribute(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / 'component.tsx'
+            source.write_text('<img src="a.png" data-alt="description" />\n'
+                              '<img src="b.png" alt="" />\n')
+            findings = [v for v in scan_file(str(source)) if v['rule'] == 'missing_image_alt']
+            self.assertEqual([v['line'] for v in findings], [1])
+
     def test_hook_installation_preserves_existing_hook(self):
         import tempfile
         from pathlib import Path
