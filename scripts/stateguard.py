@@ -31,7 +31,7 @@ ARRAY_MAP_REGEX = re.compile(r'\b([A-Za-z0-9_]+)\.map\s*\(')
 
 # Rule 3: Form submit button lacking disabled state
 SUBMIT_BUTTON_REGEX = re.compile(
-    r'<button\b(?![^>]*\bdisabled\b)[^>]*type=["\']submit["\']',
+    r'''<button\b(?![^>]*(?<![-\w:])disabled(?:\s*=|\s|/?>))[^>]*\btype\s*=\s*(?:["']submit["']|\{\s*["']submit["']\s*\})''',
     re.IGNORECASE
 )
 

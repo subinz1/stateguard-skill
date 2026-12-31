@@ -67,6 +67,17 @@ class TestStateGuard(unittest.TestCase):
             findings = [v for v in scan_file(str(source)) if v['rule'] == 'missing_image_alt']
             self.assertEqual([v['line'] for v in findings], [1])
 
+    def test_aria_disabled_does_not_disable_submit_buttons(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / 'component.tsx'
+            source.write_text('<button aria-disabled="true" type = "submit">Save</button>\n'
+                              '<button disabled type="submit">Save</button>\n'
+                              "<button type={'submit'}>Save</button>\n")
+            findings = [v for v in scan_file(str(source)) if v['rule'] == 'unprotected_submit_button']
+            self.assertEqual([v['line'] for v in findings], [1, 3])
+
     def test_hook_installation_preserves_existing_hook(self):
         import tempfile
         from pathlib import Path
