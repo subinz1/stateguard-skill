@@ -51,6 +51,30 @@ class TestStateGuard(unittest.TestCase):
         code = 'const hint = "items.length === 0"; return items.map(render);'
         self.assertFalse(has_empty_check(strip_comments(code), 'items'))
 
+    def test_does_not_report_code_inside_comments_or_strings(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / 'component.tsx'
+            source.write_text('/*\n'
+                              '<img src="a.png" />\n'
+                              '<div onClick={run}>x</div>\n'
+                              'items.map(render); // z-9999\n'
+                              '*/\n'
+                              'const example = "<img src=\\"example.png\\" />";\n'
+                              'const hint = "items.map(render)";\n'
+                              'return <img src="real.png" />; // items.map(render) z-9999\n'
+                              '<button type="submit">Save</button>\n'
+                              '<div className="z-9999" />\n'
+                              'const fake = "<img />"; return <img src="another.png" />;\n')
+            findings = scan_file(str(source))
+            self.assertEqual([(item['rule'], item['line']) for item in findings], [
+                ('missing_image_alt', 8),
+                ('unprotected_submit_button', 9),
+                ('extreme_z_index', 10),
+                ('missing_image_alt', 11),
+            ])
+
     def test_detects_image_without_alt(self):
         import tempfile
         with tempfile.NamedTemporaryFile('w', suffix='.tsx', delete=False) as f:

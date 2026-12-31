@@ -59,7 +59,7 @@ def has_empty_check(code_without_comments: str, collection_name: str) -> bool:
             return True
     return False
 
-def strip_comments(text: str) -> str:
+def strip_comments(text: str, preserve_strings: bool = False) -> str:
     result = []
     state = 'code'
     quote = ''
@@ -75,17 +75,17 @@ def strip_comments(text: str) -> str:
                 continue
             if char in ('"', "'", '`'):
                 state, quote = 'string', char
-                result.append(' ')
+                result.append(char if preserve_strings else ' ')
             else:
                 result.append(char)
         elif state == 'string':
             if char == '\\' and i + 1 < len(text):
-                result.extend('  ')
+                result.extend(text[i:i + 2] if preserve_strings else '  ')
                 i += 2
                 continue
             if char == quote:
                 state = 'code'
-            result.append('\n' if char == '\n' else ' ')
+            result.append(char if preserve_strings else ('\n' if char == '\n' else ' '))
         elif state == 'line':
             if char == '\n':
                 state = 'code'
@@ -108,20 +108,25 @@ def scan_file(file_path: str):
     try:
         with open(file_path, 'r', encoding='utf-8') as f:
             content = f.read()
-            lines = content.splitlines()
+            lines = content.split('\n')
     except (OSError, UnicodeError) as exc:
         raise ValueError(f'Cannot scan {file_path}: {exc}') from exc
 
     code_clean = strip_comments(content)
+    code_lines = code_clean.split('\n')
+    without_comments = strip_comments(content, preserve_strings=True).split('\n')
 
     for idx, line in enumerate(lines, 1):
         clean_line = line.strip()
-        if clean_line.startswith('//') or clean_line.startswith('/*') or clean_line.startswith('#'):
+        scan_line = without_comments[idx - 1]
+        code_line = code_lines[idx - 1]
+        if clean_line.startswith('#'):
             continue
 
         # 1. Inaccessible Click Handler
-        click_match = INACCESSIBLE_CLICK_REGEX.search(line)
-        click_tag = line[click_match.start():] if click_match else ''
+        click_match = next((match for match in INACCESSIBLE_CLICK_REGEX.finditer(scan_line)
+                            if code_line[match.start()].strip()), None)
+        click_tag = scan_line[click_match.start():] if click_match else ''
         has_keyboard_access = all(re.search(pattern, click_tag, re.IGNORECASE) for pattern in (
             r'\brole\s*=', r'\btabIndex\s*=', r'\bonKey(?:Down|Up|Press)\s*='
         ))
@@ -137,7 +142,7 @@ def scan_file(file_path: str):
             })
 
         # 2. Missing Empty State on .map()
-        map_match = ARRAY_MAP_REGEX.search(line)
+        map_match = ARRAY_MAP_REGEX.search(code_line)
         if map_match:
             coll_name = map_match.group(1)
             # Ignore standard Object/Array constructors or small known utility maps
@@ -153,7 +158,9 @@ def scan_file(file_path: str):
                 })
 
         # 3. Unprotected Form Submit Button
-        if SUBMIT_BUTTON_REGEX.search(line):
+        submit_match = next((match for match in SUBMIT_BUTTON_REGEX.finditer(scan_line)
+                             if code_line[match.start()].strip()), None)
+        if submit_match:
             violations.append({
                 'file': file_path,
                 'line': idx,
@@ -165,7 +172,7 @@ def scan_file(file_path: str):
             })
 
         # 4. Extreme Z-Index
-        for z_match in EXTREME_Z_REGEX.finditer(line):
+        for z_match in EXTREME_Z_REGEX.finditer(scan_line):
             violations.append({
                 'file': file_path,
                 'line': idx,
@@ -177,7 +184,9 @@ def scan_file(file_path: str):
             })
 
         # 5. Missing Alt on Image
-        if IMG_WITHOUT_ALT_REGEX.search(line):
+        image_match = next((match for match in IMG_WITHOUT_ALT_REGEX.finditer(scan_line)
+                            if code_line[match.start()].strip()), None)
+        if image_match:
             violations.append({
                 'file': file_path,
                 'line': idx,
