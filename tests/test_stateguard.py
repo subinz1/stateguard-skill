@@ -32,6 +32,7 @@ class TestStateGuard(unittest.TestCase):
         self.assertTrue(has_empty_check('if (!users || !users.length)', 'users'))
         self.assertTrue(has_empty_check('if (products.isEmpty)', 'products'))
         self.assertFalse(has_empty_check('return items.map(i => i.name)', 'items'))
+        self.assertFalse(has_empty_check('otherItems.length === 0', 'items'))
 
     def test_strip_comments(self):
         code = """

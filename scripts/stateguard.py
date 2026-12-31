@@ -43,6 +43,7 @@ IMG_WITHOUT_ALT_REGEX = re.compile(r'<img\b(?![^>]*(?<![-\w:])alt\s*=)[^>]*>', r
 
 # Checks if code has an actual empty state check for a mapped collection
 def has_empty_check(code_without_comments: str, collection_name: str) -> bool:
+    collection_name = rf'(?<![\w$]){re.escape(collection_name)}'
     patterns = [
         rf'{collection_name}\.length\s*===?\s*0',
         rf'{collection_name}\.length\s*>\s*0',
